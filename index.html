@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mundial 2026 · Panel en directo</title>
+<meta name="theme-color" content="#0a0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mundial 2026">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+:root{
+  --bg:#0a0e17; --bg2:#0f1522; --card:#141b2b; --card2:#182136;
+  --line:#233048; --txt:#e8ecf3; --mut:#8b95a7; --gold:#ffc933; --teal:#43d9c0;
+  --gray-elim:#a7adb4;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 50% -100px, #16223c 0%, var(--bg) 55%) fixed, var(--bg);
+  color:var(--txt);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  padding:0 14px 40px;
+}
+header{
+  max-width:1180px;margin:0 auto;padding:18px 2px 10px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+}
+.brand h1{font-size:clamp(20px,4.5vw,30px);margin:0;letter-spacing:.06em;font-weight:800}
+.brand h1 b{color:var(--gold)}
+.brand p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.spacer{flex:1}
+#btnRefresh{
+  border:1px solid var(--line);background:linear-gradient(180deg,#1d2a45,#152036);
+  color:var(--txt);font-weight:700;font-size:14px;letter-spacing:.03em;
+  padding:11px 18px;border-radius:12px;cursor:pointer;display:flex;align-items:center;gap:8px;
+  transition:transform .1s, box-shadow .2s;
+}
+#btnRefresh:hover{box-shadow:0 0 0 2px #2c3d61}
+#btnRefresh:active{transform:scale(.97)}
+#btnRefresh .ico{display:inline-block}
+#btnRefresh.loading .ico{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{font-size:12px;color:var(--mut);width:100%;padding-left:2px}
+#status .ok{color:var(--teal)} #status .warn{color:#ffb347}
+
+main{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi .v{font-size:26px;font-weight:800;color:var(--gold)}
+.kpi .l{font-size:12px;color:var(--mut);margin-top:2px;letter-spacing:.04em;text-transform:uppercase}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 4px;font-size:16px;letter-spacing:.05em;text-transform:uppercase;color:var(--gold);font-weight:800}
+.card .sub{margin:0 0 12px;font-size:12.5px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+
+/* Bracket */
+.bracket-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bracket-wrap svg{display:block;margin:0 auto;width:100%;max-width:820px;min-width:600px;height:auto}
+@media (max-width:640px){ .bracket-wrap svg{min-width:560px} .hint{display:block!important} }
+.hint{display:none;color:var(--mut);font-size:12px;text-align:center;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12.5px;color:var(--mut);justify-content:center}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+/* Barras */
+.bars{display:flex;flex-direction:column;gap:7px}
+.brow{display:grid;grid-template-columns:112px 1fr 44px;align-items:center;gap:8px;font-size:13.5px}
+.brow .tm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt)}
+.brow .tm.elim{color:var(--mut)}
+.brow .track{background:#0d1424;border-radius:6px;height:16px;overflow:hidden;border:1px solid #1d2740}
+.brow .fill{height:100%;border-radius:5px 0 0 5px;min-width:3px}
+.brow .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.brow .val small{color:var(--mut);font-weight:400}
+
+/* Listas */
+.rows{display:flex;flex-direction:column}
+.mrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #1c2436;font-size:13.5px}
+.mrow:last-child{border-bottom:none}
+.mrow .rd{color:var(--mut);font-size:11px;width:86px;flex:none;line-height:1.25}
+.mrow .t{flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .t.r{text-align:left}
+.mrow .sc{flex:none;background:#0d1424;border:1px solid #24304c;border-radius:8px;padding:3px 8px;font-weight:800;font-variant-numeric:tabular-nums}
+.mrow .sc small{display:block;text-align:center;font-size:9.5px;color:var(--mut);font-weight:600}
+.win{color:var(--gold)}
+.srow{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #1c2436;font-size:14px}
+.srow:last-child{border-bottom:none}
+.srow .n{width:20px;color:var(--mut);font-size:12px;flex:none;text-align:right}
+.srow .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .nm small{color:var(--mut)}
+.srow .g{font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.balls{color:var(--gold);letter-spacing:1px;font-size:10px}
+footer{max-width:1180px;margin:26px auto 0;color:var(--mut);font-size:12px;text-align:center;line-height:1.6}
+footer a{color:var(--teal);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>⚽ MUNDIAL <b>2026</b></h1>
+    <p>Canadá · México · EE. UU. — Panel de seguimiento</p>
+  </div>
+  <div class="spacer"></div>
+  <button id="btnRefresh"><span class="ico">⟳</span> Actualizar datos</button>
+  <div id="status">Cargando…</div>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card">
+    <h2>Camino al título</h2>
+    <p class="sub">Anillos concéntricos: fase de grupos (48) → dieciseisavos → octavos → cuartos → semifinales → final en el centro. Los eliminados quedan en gris claro.</p>
+    <div class="bracket-wrap"><div id="bracket"></div></div>
+    <p class="hint">↔ Desliza para explorar el gráfico</p>
+    <div class="legend">
+      <span><span class="dot" style="background:linear-gradient(90deg,#ffc933,#e73446,#002395)"></span>En competición</span>
+      <span><span class="dot" style="background:var(--gray-elim)"></span>Eliminado</span>
+      <span><span class="dot" style="background:#0d1424;border:1px dashed #44506b"></span>Por decidir</span>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Goles marcados</h2>
+      <p class="sub">Selecciones con más goles (prórroga incluida, penaltis no)</p>
+      <div class="bars" id="chartGoals"></div>
+    </section>
+
+    <section class="card">
+      <h2>Las menos goleadas</h2>
+      <p class="sub">Menos goles en contra · GC (partidos jugados)</p>
+      <div class="bars" id="chartConceded"></div>
+    </section>
+
+    <section class="card">
+      <h2>Máximos goleadores</h2>
+      <p class="sub">Bota de Oro del torneo</p>
+      <div class="rows" id="chartScorers"></div>
+    </section>
+
+    <section class="card">
+      <h2>Últimos resultados</h2>
+      <p class="sub">Los 10 partidos más recientes</p>
+      <div class="rows" id="chartRecent"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Datos: <a href="https://github.com/openfootball/worldcup.json" target="_blank" rel="noopener">openfootball/worldcup.json</a> (dominio público).
+  Si no hay conexión se muestran los últimos datos guardados en la propia app.
+</footer>
+
+<script>
+/* ==== Núcleo de datos Mundial 2026 (puro, testeable) ==== */
+const TEAMS = {
+ "Mexico":["MEX","México","🇲🇽","#046A38"],
+ "South Africa":["RSA","Sudáfrica","🇿🇦","#007749"],
+ "South Korea":["KOR","Corea del Sur","🇰🇷","#CD2E3A"],
+ "Czech Republic":["CZE","Chequia","🇨🇿","#11457E"],
+ "Canada":["CAN","Canadá","🇨🇦","#D80621"],
+ "Switzerland":["SUI","Suiza","🇨🇭","#FF3B30"],
+ "Qatar":["QAT","Catar","🇶🇦","#8A1538"],
+ "Bosnia & Herzegovina":["BIH","Bosnia","🇧🇦","#002F6C"],
+ "Brazil":["BRA","Brasil","🇧🇷","#FFDF00"],
+ "Morocco":["MAR","Marruecos","🇲🇦","#C1272D"],
+ "Scotland":["SCO","Escocia","🏴󠁧󠁢󠁳󠁣󠁴󠁿","#005EB8"],
+ "Haiti":["HAI","Haití","🇭🇹","#00209F"],
+ "USA":["USA","EE. UU.","🇺🇸","#3C3B6E"],
+ "Paraguay":["PAR","Paraguay","🇵🇾","#DA121A"],
+ "Turkey":["TUR","Turquía","🇹🇷","#E30A17"],
+ "Australia":["AUS","Australia","🇦🇺","#FFB81C"],
+ "Germany":["GER","Alemania","🇩🇪","#E0E0E0"],
+ "Ecuador":["ECU","Ecuador","🇪🇨","#FFDD00"],
+ "Ivory Coast":["CIV","C. de Marfil","🇨🇮","#FF8200"],
+ "Curaçao":["CUW","Curazao","🇨🇼","#002B7F"],
+ "Netherlands":["NED","P. Bajos","🇳🇱","#F36C21"],
+ "Japan":["JPN","Japón","🇯🇵","#1A2FA0"],
+ "Sweden":["SWE","Suecia","🇸🇪","#FECC02"],
+ "Tunisia":["TUN","Túnez","🇹🇳","#E70013"],
+ "Belgium":["BEL","Bélgica","🇧🇪","#2B2B2B"],
+ "Egypt":["EGY","Egipto","🇪🇬","#A31621"],
+ "Iran":["IRN","Irán","🇮🇷","#239F40"],
+ "New Zealand":["NZL","N. Zelanda","🇳🇿","#DCDCDC"],
+ "Spain":["ESP","España","🇪🇸","#AA151B"],
+ "Uruguay":["URU","Uruguay","🇺🇾","#55B5E5"],
+ "Saudi Arabia":["KSA","A. Saudí","🇸🇦","#006C35"],
+ "Cape Verde":["CPV","Cabo Verde","🇨🇻","#003893"],
+ "France":["FRA","Francia","🇫🇷","#002395"],
+ "Norway":["NOR","Noruega","🇳🇴","#EF2B2D"],
+ "Senegal":["SEN","Senegal","🇸🇳","#00853F"],
+ "Iraq":["IRQ","Irak","🇮🇶","#007A3D"],
+ "Argentina":["ARG","Argentina","🇦🇷","#75AADB"],
+ "Austria":["AUT","Austria","🇦🇹","#ED2939"],
+ "Algeria":["ALG","Argelia","🇩🇿","#006233"],
+ "Jordan":["JOR","Jordania","🇯🇴","#CE1126"],
+ "Portugal":["POR","Portugal","🇵🇹","#8B0000"],
+ "Colombia":["COL","Colombia","🇨🇴","#FCD116"],
+ "DR Congo":["COD","RD Congo","🇨🇩","#0085CA"],
+ "Uzbekistan":["UZB","Uzbekistán","🇺🇿","#0099B5"],
+ "England":["ENG","Inglaterra","🏴󠁧󠁢󠁥󠁮󠁧󠁿","#E8E8E8"],
+ "Croatia":["CRO","Croacia","🇭🇷","#E73446"],
+ "Ghana":["GHA","Ghana","🇬🇭","#006B3F"],
+ "Panama":["PAN","Panamá","🇵🇦","#B7222E"]
+};
+const ROUND_ES = {
+ "Round of 32":"Dieciseisavos","Round of 16":"Octavos","Quarter-final":"Cuartos",
+ "Semi-final":"Semifinal","Match for third place":"3er puesto","Final":"Final"
+};
+function roundEs(r){ return ROUND_ES[r] || String(r).replace("Matchday","Grupos · J"); }
+function tmeta(name){ return TEAMS[name] || [String(name).slice(0,3).toUpperCase(), name, "🏳️", "#888888"]; }
+
+function decide(m){
+  const s = m && m.score; if(!s || !s.ft) return null;
+  if(s.p)  return {a:s.p[0],  b:s.p[1],  type:"p"};
+  if(s.et) return {a:s.et[0], b:s.et[1], type:"et"};
+  return {a:s.ft[0], b:s.ft[1], type:"ft"};
+}
+function winnerName(m){ const d=decide(m); if(!d||d.a===d.b) return null; return d.a>d.b?m.team1:m.team2; }
+function loserName(m){  const d=decide(m); if(!d||d.a===d.b) return null; return d.a>d.b?m.team2:m.team1; }
+function isPlaceholder(t){ return /^[WL]\d+$/.test(t); }
+
+function computeModel(data){
+  const matches = data.matches;
+  const byNum = {}; matches.forEach(m=>{ if(m.num) byNum[m.num]=m; });
+  const groupMatches = matches.filter(m=>m.group);
+  const KO_ROUNDS = ["Round of 32","Round of 16","Quarter-final","Semi-final","Final"];
+  const koByRound = {}; KO_ROUNDS.forEach(r=> koByRound[r]=matches.filter(m=>m.round===r));
+  const prevRound = {"Final":"Semi-final","Semi-final":"Quarter-final","Quarter-final":"Round of 16","Round of 16":"Round of 32"};
+
+  // Participantes y grupos
+  const groupOf = {};
+  groupMatches.forEach(m=>{ groupOf[m.team1]=m.group; groupOf[m.team2]=m.group; });
+  const participants = Object.keys(groupOf);
+
+  // Estadísticas por equipo (goles en juego: prórroga incluida, penaltis no)
+  const stats = {};
+  participants.forEach(t=> stats[t]={gf:0, ga:0, pj:0});
+  matches.forEach(m=>{
+    const s=m.score; if(!s||!s.ft) return;
+    const g = s.et || s.ft;
+    if(!stats[m.team1]||!stats[m.team2]) return;
+    stats[m.team1].gf+=g[0]; stats[m.team1].ga+=g[1]; stats[m.team1].pj++;
+    stats[m.team2].gf+=g[1]; stats[m.team2].ga+=g[0]; stats[m.team2].pj++;
+  });
+
+  // Eliminados
+  const r32teams = new Set();
+  koByRound["Round of 32"].forEach(m=>{ if(!isPlaceholder(m.team1))r32teams.add(m.team1); if(!isPlaceholder(m.team2))r32teams.add(m.team2); });
+  const eliminated = new Set(participants.filter(t=>!r32teams.has(t)));
+  matches.forEach(m=>{
+    if(m.group || m.round==="Match for third place") return;
+    const l = loserName(m); if(l && !isPlaceholder(l)) eliminated.add(l);
+  });
+  const finalMatch = koByRound["Final"][0];
+  const champion = finalMatch ? winnerName(finalMatch) : null;
+
+  // Bracket: resolver lado de un partido
+  function resolveSide(m, side){
+    const raw = m["team"+side];
+    let wm;
+    if((wm = raw.match(/^W(\d+)$/))) { const c=byNum[+wm[1]]; return {name:winnerName(c), child:c}; }
+    if((wm = raw.match(/^L(\d+)$/))) { const c=byNum[+wm[1]]; return {name:loserName(c),  child:c}; }
+    // nombre real: buscar el partido de la ronda anterior que ganó
+    const pr = prevRound[m.round];
+    let child = null;
+    if(pr) child = koByRound[pr].find(pm => winnerName(pm)===raw) || null;
+    return {name:raw, child};
+  }
+
+  const slots = [];            // {depth, a0, a1, name, matchNum, round}
+  const r32sectors = [];       // {num, a0, a1, t1, t2} en orden de bracket
+  function fillUnknown(a0, a1, depth){
+    if(depth>4) return;
+    const mid=(a0+a1)/2, spans=[[a0,mid],[mid,a1]];
+    spans.forEach(([s0,s1])=>{
+      slots.push({depth, a0:s0, a1:s1, name:null, matchNum:null, round:null});
+      if(depth<4) fillUnknown(s0,s1,depth+1);
+    });
+  }
+  function recurse(m, a0, a1, depth){
+    const mid = (a0+a1)/2;
+    const spans = [[a0,mid],[mid,a1]];
+    for(let side=1; side<=2; side++){
+      const [s0,s1] = spans[side-1];
+      const r = resolveSide(m, side);
+      slots.push({depth, a0:s0, a1:s1, name:r.name, matchNum:m.num, round:m.round});
+      if(depth < 4){
+        if(r.child) recurse(r.child, s0, s1, depth+1);
+        else fillUnknown(s0, s1, depth+1);
+      }
+    }
+    if(m.round==="Round of 32"){
+      r32sectors.push({num:m.num, a0, a1,
+        t1: isPlaceholder(m.team1)?null:m.team1,
+        t2: isPlaceholder(m.team2)?null:m.team2});
+    }
+  }
+  if(finalMatch) recurse(finalMatch, -90, 270, 0);
+
+  // Anillo exterior (48): por cada sector de dieciseisavos, [equipo1, eliminado, equipo2]
+  const elimGroupStage = participants.filter(t=>!r32teams.has(t))
+                     .sort((x,y)=> (groupOf[x]+x).localeCompare(groupOf[y]+y));
+  let ei=0;
+  r32sectors.forEach(sec=>{
+    const w=(sec.a1-sec.a0)/3;
+    slots.push({depth:5, a0:sec.a0,     a1:sec.a0+w,   name:sec.t1, matchNum:null, round:"group"});
+    slots.push({depth:5, a0:sec.a0+w,   a1:sec.a0+2*w, name:elimGroupStage[ei++]||null, matchNum:null, round:"group"});
+    slots.push({depth:5, a0:sec.a0+2*w, a1:sec.a1,     name:sec.t2, matchNum:null, round:"group"});
+  });
+
+  // Goleadores (sin autogoles)
+  const scorers = {};
+  matches.forEach(m=>{
+    [["goals1",m.team1],["goals2",m.team2]].forEach(([k,team])=>{
+      (m[k]||[]).forEach(g=>{
+        if(g.owngoal) return;
+        if(!scorers[g.name]) scorers[g.name]={goals:0, team};
+        scorers[g.name].goals++;
+      });
+    });
+  });
+
+  // Partidos jugados, más recientes primero
+  const played = matches.filter(m=>m.score && m.score.ft)
+    .sort((a,b)=> b.date.localeCompare(a.date) || (b.num||0)-(a.num||0));
+
+  const totalGoals = Object.values(stats).reduce((s,t)=>s+t.gf,0)
+  const totalPlayed = played.length;
+
+  return {slots, stats, scorers, played, eliminated, champion, participants, groupOf,
+          totalGoals, totalPlayed, finalMatch};
+}
+
+
+
+/* ==== Datos embebidos de respaldo ==== */
+const FALLBACK = {"name":"World Cup 2026","matches":[{"round":"Matchday 1","date":"2026-06-11","time":"13:00 UTC-6","team1":"Mexico","team2":"South Africa","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Julián Quiñones","minute":"9"},{"name":"Raúl Jiménez","minute":"67"}],"goals2":[],"group":"Group A","ground":"Mexico City"},{"round":"Matchday 1","date":"2026-06-11","time":"20:00 UTC-6","team1":"South Korea","team2":"Czech Republic","score":{"ft":[2,1],"ht":[0,0]},"goals1":[{"name":"Hwang In-Beom","minute":"67"},{"name":"Oh Hyeon-Gyu","minute":"80"}],"goals2":[{"name":"Ladislav Krejcí","minute":"59"}],"group":"Group A","ground":"Guadalajara (Zapopan)"},{"round":"Matchday 8","date":"2026-06-18","time":"12:00 UTC-4","team1":"Czech Republic","team2":"South Africa","score":{"ft":[1,1],"ht":[1,0]},"goals1":[{"name":"Michal Sadílek","minute":"6"}],"goals2":[{"name":"Teboho Mokoena","minute":"83","penalty":true}],"group":"Group A","ground":"Atlanta"},{"round":"Matchday 8","date":"2026-06-18","time":"19:00 UTC-6","team1":"Mexico","team2":"South Korea","score":{"ft":[1,0],"ht":[0,0]},"goals1":[{"name":"Luis Romo","minute":"50"}],"goals2":[],"group":"Group A","ground":"Guadalajara (Zapopan)"},{"round":"Matchday 14","date":"2026-06-24","time":"19:00 UTC-6","team1":"Czech Republic","team2":"Mexico","score":{"ft":[0,3],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Mateo Chávez","minute":"55"},{"name":"Julián Quiñones","minute":"61"},{"name":"Álvaro Fidalgo","minute":"90+4"}],"group":"Group A","ground":"Mexico City"},{"round":"Matchday 14","date":"2026-06-24","time":"19:00 UTC-6","team1":"South Africa","team2":"South Korea","score":{"ft":[1,0],"ht":[0,0]},"goals1":[{"name":"Thapelo Maseko","minute":"63"}],"goals2":[],"group":"Group A","ground":"Monterrey (Guadalupe)"},{"round":"Matchday 2","date":"2026-06-12","time":"15:00 UTC-4","team1":"Canada","team2":"Bosnia & Herzegovina","score":{"ft":[1,1],"ht":[0,1]},"goals1":[{"name":"Cyle Larin","minute":"78"}],"goals2":[{"name":"Jovo Lukić","minute":"21"}],"group":"Group B","ground":"Toronto"},{"round":"Matchday 3","date":"2026-06-13","time":"12:00 UTC-7","team1":"Qatar","team2":"Switzerland","score":{"ft":[1,1],"ht":[0,1]},"goals1":[{"name":"Miro Muheim","minute":"90+4","owngoal":true}],"goals2":[{"name":"Breel Embolo","minute":"17","penalty":true}],"group":"Group B","ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Matchday 8","date":"2026-06-18","time":"12:00 UTC-7","team1":"Switzerland","team2":"Bosnia & Herzegovina","score":{"ft":[4,1],"ht":[0,0]},"goals1":[{"name":"Johan Manzambi","minute":"74"},{"name":"Johan Manzambi","minute":"90"},{"name":"Rubén Vargas","minute":"84"},{"name":"Granit Xhaka","minute":"90+7","penalty":true}],"goals2":[{"name":"Ermin Mahmic","minute":"90+3"}],"group":"Group B","ground":"Los Angeles (Inglewood)"},{"round":"Matchday 8","date":"2026-06-18","time":"15:00 UTC-7","team1":"Canada","team2":"Qatar","score":{"ft":[6,0],"ht":[3,0]},"goals1":[{"name":"Cyle Larin","minute":"16"},{"name":"Jonathan David","minute":"29"},{"name":"Jonathan David","minute":"45+3"},{"name":"Nathan Saliba","minute":"64"},{"name":"Mohamed Manai","minute":"75","owngoal":true},{"name":"Jonathan David","minute":"90+2"}],"goals2":[],"group":"Group B","ground":"Vancouver"},{"round":"Matchday 14","date":"2026-06-24","time":"12:00 UTC-7","team1":"Switzerland","team2":"Canada","score":{"ft":[2,1],"ht":[0,0]},"goals1":[{"name":"Rubén Vargas","minute":"46"},{"name":"Johan Manzambi","minute":"57"}],"goals2":[{"name":"Promise David","minute":"76"}],"group":"Group B","ground":"Vancouver"},{"round":"Matchday 14","date":"2026-06-24","time":"12:00 UTC-7","team1":"Bosnia & Herzegovina","team2":"Qatar","score":{"ft":[3,1],"ht":[2,1]},"goals1":[{"name":"Kerim Alajbegovic","minute":"29"},{"name":"Mahmoud Abunada","minute":"34","owngoal":true},{"name":"Ermin Mahmic","minute":"80"}],"goals2":[{"name":"Hassan Al-Haydos","minute":"42"}],"group":"Group B","ground":"Seattle"},{"round":"Matchday 3","date":"2026-06-13","time":"18:00 UTC-4","team1":"Brazil","team2":"Morocco","score":{"ft":[1,1],"ht":[1,1]},"goals1":[{"name":"Vinícius Júnior","minute":"32"}],"goals2":[{"name":"Ismael Saibari","minute":"21"}],"group":"Group C","ground":"New York/New Jersey (East Rutherford)"},{"round":"Matchday 3","date":"2026-06-13","time":"21:00 UTC-4","team1":"Haiti","team2":"Scotland","score":{"ft":[0,1],"ht":[0,1]},"goals1":[],"goals2":[{"name":"John McGinn","minute":"28"}],"group":"Group C","ground":"Boston (Foxborough)"},{"round":"Matchday 9","date":"2026-06-19","time":"18:00 UTC-4","team1":"Scotland","team2":"Morocco","score":{"ft":[0,1],"ht":[0,1]},"goals1":[],"goals2":[{"name":"Ismael Saibari","minute":"2"}],"group":"Group C","ground":"Boston (Foxborough)"},{"round":"Matchday 9","date":"2026-06-19","time":"20:30 UTC-4","team1":"Brazil","team2":"Haiti","score":{"ft":[3,0],"ht":[3,0]},"goals1":[{"name":"Matheus Cunha","minute":"23"},{"name":"Matheus Cunha","minute":"36"},{"name":"Vinícius Júnior","minute":"45+3"}],"goals2":[],"group":"Group C","ground":"Philadelphia"},{"round":"Matchday 14","date":"2026-06-24","time":"18:00 UTC-4","team1":"Scotland","team2":"Brazil","score":{"ft":[0,3],"ht":[0,2]},"goals1":[],"goals2":[{"name":"Vinícius Júnior","minute":"7"},{"name":"Vinícius Júnior","minute":"45+3"},{"name":"Matheus Cunha","minute":"60"}],"group":"Group C","ground":"Miami (Miami Gardens)"},{"round":"Matchday 14","date":"2026-06-24","time":"18:00 UTC-4","team1":"Morocco","team2":"Haiti","score":{"ft":[4,2],"ht":[2,2]},"goals1":[{"name":"Achraf Hakimi","minute":"39"},{"name":"Ismael Saibari","minute":"45+1"},{"name":"Soufiane Rahimi","minute":"78"},{"name":"Gessime Yassine","minute":"89"}],"goals2":[{"name":"Yassine Bounou","minute":"10","owngoal":true},{"name":"Wilson Isidor","minute":"43"}],"group":"Group C","ground":"Atlanta"},{"round":"Matchday 2","date":"2026-06-12","time":"18:00 UTC-7","team1":"USA","team2":"Paraguay","score":{"ft":[4,1],"ht":[3,0]},"goals1":[{"name":"Damian Bobadilla","minute":"7","owngoal":true},{"name":"Folarin Balogun","minute":"31"},{"name":"Folarin Balogun","minute":"45+5"},{"name":"Giovanni Reyna","minute":"90+8"}],"goals2":[{"name":"Mauricio","minute":"73"}],"group":"Group D","ground":"Los Angeles (Inglewood)"},{"round":"Matchday 3","date":"2026-06-13","time":"21:00 UTC-7","team1":"Australia","team2":"Turkey","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Nestory Irankunda","minute":"27"},{"name":"Connor Metcalfe","minute":"75"}],"goals2":[],"group":"Group D","ground":"Vancouver"},{"round":"Matchday 9","date":"2026-06-19","time":"12:00 UTC-7","team1":"USA","team2":"Australia","score":{"ft":[2,0],"ht":[2,0]},"goals1":[{"name":"Cameron Burgess","minute":"11","owngoal":true},{"name":"Alex Freeman","minute":"43"}],"goals2":[],"group":"Group D","ground":"Seattle"},{"round":"Matchday 9","date":"2026-06-19","time":"20:00 UTC-7","team1":"Turkey","team2":"Paraguay","score":{"ft":[0,1],"ht":[0,1]},"goals1":[],"goals2":[{"name":"Matías Galarza","minute":"2"}],"group":"Group D","ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Matchday 15","date":"2026-06-25","time":"19:00 UTC-7","team1":"Turkey","team2":"USA","score":{"ft":[3,2],"ht":[2,1]},"goals1":[{"name":"Arda Güler","minute":"10"},{"name":"Baris Alper Yilmaz","minute":"31"},{"name":"Kaan Ayhan","minute":"90+8"}],"goals2":[{"name":"Auston Trusty","minute":"3"},{"name":"Sebastian Berhalter","minute":"49"}],"group":"Group D","ground":"Los Angeles (Inglewood)"},{"round":"Matchday 15","date":"2026-06-25","time":"19:00 UTC-7","team1":"Paraguay","team2":"Australia","score":{"ft":[0,0],"ht":[0,0]},"group":"Group D","ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Matchday 4","date":"2026-06-14","time":"12:00 UTC-5","team1":"Germany","team2":"Curaçao","score":{"ft":[7,1],"ht":[3,1]},"goals1":[{"name":"Felix Nmecha","minute":"6"},{"name":"Nico Schlotterbeck","minute":"38"},{"name":"Kai Havertz","minute":"45+5","penalty":true},{"name":"Kai Havertz","minute":"88"},{"name":"Jamal Musiala","minute":"47"},{"name":"Nathaniel Brown","minute":"68"},{"name":"Deniz Undav","minute":"78"}],"goals2":[{"name":"Livano Comenencia","minute":"21"}],"group":"Group E","ground":"Houston"},{"round":"Matchday 4","date":"2026-06-14","time":"19:00 UTC-4","team1":"Ivory Coast","team2":"Ecuador","score":{"ft":[1,0],"ht":[0,0]},"goals1":[{"name":"Amad Diallo","minute":"90"}],"goals2":[],"group":"Group E","ground":"Philadelphia"},{"round":"Matchday 10","date":"2026-06-20","time":"16:00 UTC-4","team1":"Germany","team2":"Ivory Coast","score":{"ft":[2,1],"ht":[0,1]},"goals1":[{"name":"Deniz Undav","minute":"68"},{"name":"Deniz Undav","minute":"90+4"}],"goals2":[{"name":"Franck Kessié","minute":"30"}],"group":"Group E","ground":"Toronto"},{"round":"Matchday 10","date":"2026-06-20","time":"19:00 UTC-5","team1":"Ecuador","team2":"Curaçao","score":{"ft":[0,0],"ht":[0,0]},"group":"Group E","ground":"Kansas City"},{"round":"Matchday 15","date":"2026-06-25","time":"16:00 UTC-4","team1":"Curaçao","team2":"Ivory Coast","score":{"ft":[0,2],"ht":[0,1]},"goals1":[],"goals2":[{"name":"Nicolas Pépé","minute":"7"},{"name":"Nicolas Pépé","minute":"64"}],"group":"Group E","ground":"Philadelphia"},{"round":"Matchday 15","date":"2026-06-25","time":"16:00 UTC-4","team1":"Ecuador","team2":"Germany","score":{"ft":[2,1],"ht":[1,1]},"goals1":[{"name":"Nilson Angulo","minute":"9"},{"name":"Gonzalo Plata","minute":"77"}],"goals2":[{"name":"Leroy Sané","minute":"2"}],"group":"Group E","ground":"New York/New Jersey (East Rutherford)"},{"round":"Matchday 4","date":"2026-06-14","time":"15:00 UTC-5","team1":"Netherlands","team2":"Japan","score":{"ft":[2,2],"ht":[0,0]},"goals1":[{"name":"Virgil van Dijk","minute":"51"},{"name":"Crysencio Summerville","minute":"64"}],"goals2":[{"name":"Keito Nakamura","minute":"57"},{"name":"Daichi Kamada","minute":"88"}],"group":"Group F","ground":"Dallas (Arlington)"},{"round":"Matchday 4","date":"2026-06-14","time":"20:00 UTC-6","team1":"Sweden","team2":"Tunisia","score":{"ft":[5,1],"ht":[2,1]},"goals1":[{"name":"Yasin Ayari","minute":"7"},{"name":"Yasin Ayari","minute":"90+6"},{"name":"Alexander Isak","minute":"30"},{"name":"Viktor Gyökeres","minute":"59"},{"name":"Mattias Svanberg","minute":"84"}],"goals2":[{"name":"Omar Rekik","minute":"43"}],"group":"Group F","ground":"Monterrey (Guadalupe)"},{"round":"Matchday 10","date":"2026-06-20","time":"12:00 UTC-5","team1":"Netherlands","team2":"Sweden","score":{"ft":[5,1],"ht":[2,0]},"goals1":[{"name":"Brian Brobbey","minute":"5"},{"name":"Brian Brobbey","minute":"17"},{"name":"Cody Gakpo","minute":"47"},{"name":"Cody Gakpo","minute":"54"},{"name":"Crysencio Summerville","minute":"89"}],"goals2":[{"name":"Anthony Elanga","minute":"59"}],"group":"Group F","ground":"Houston"},{"round":"Matchday 10","date":"2026-06-20","time":"22:00 UTC-6","team1":"Tunisia","team2":"Japan","score":{"ft":[0,4],"ht":[0,2]},"goals1":[],"goals2":[{"name":"Daichi Kamada","minute":"4"},{"name":"Ayase Ueda","minute":"31"},{"name":"Ayase Ueda","minute":"83"},{"name":"Junya Ito","minute":"69"}],"group":"Group F","ground":"Monterrey (Guadalupe)"},{"round":"Matchday 15","date":"2026-06-25","time":"18:00 UTC-5","team1":"Japan","team2":"Sweden","score":{"ft":[1,1],"ht":[0,0]},"goals1":[{"name":"Daizen Maeda","minute":"56"}],"goals2":[{"name":"Anthony Elanga","minute":"62"}],"group":"Group F","ground":"Dallas (Arlington)"},{"round":"Matchday 15","date":"2026-06-25","time":"18:00 UTC-5","team1":"Tunisia","team2":"Netherlands","score":{"ft":[1,3],"ht":[0,2]},"goals1":[{"name":"Hazem Mastouri","minute":"54"}],"goals2":[{"name":"Ellyes Skhiri","minute":"3","owngoal":true},{"name":"Brian Brobbey","minute":"7"},{"name":"Jan Paul van Hecke","minute":"62"}],"group":"Group F","ground":"Kansas City"},{"round":"Matchday 5","date":"2026-06-15","time":"12:00 UTC-7","team1":"Belgium","team2":"Egypt","score":{"ft":[1,1],"ht":[0,1]},"goals1":[{"name":"Mohamed Hany","minute":"66","owngoal":true}],"goals2":[{"name":"Emam Ashour","minute":"19"}],"group":"Group G","ground":"Seattle"},{"round":"Matchday 5","date":"2026-06-15","time":"18:00 UTC-7","team1":"Iran","team2":"New Zealand","score":{"ft":[2,2],"ht":[1,1]},"goals1":[{"name":"Ramin Rezaeian","minute":"32"},{"name":"Mohammad Mohebbi","minute":"64"}],"goals2":[{"name":"Elijah Just","minute":"7"},{"name":"Elijah Just","minute":"54"}],"group":"Group G","ground":"Los Angeles (Inglewood)"},{"round":"Matchday 11","date":"2026-06-21","time":"12:00 UTC-7","team1":"Belgium","team2":"Iran","score":{"ft":[0,0],"ht":[0,0]},"group":"Group G","ground":"Los Angeles (Inglewood)"},{"round":"Matchday 11","date":"2026-06-21","time":"18:00 UTC-7","team1":"New Zealand","team2":"Egypt","score":{"ft":[1,3],"ht":[1,0]},"goals1":[{"name":"Finn Surman","minute":"15"}],"goals2":[{"name":"Mostafa Zico","minute":"58"},{"name":"Mohamed Salah","minute":"67"},{"name":"Trézéguet","minute":"82"}],"group":"Group G","ground":"Vancouver"},{"round":"Matchday 16","date":"2026-06-26","time":"20:00 UTC-7","team1":"Egypt","team2":"Iran","score":{"ft":[1,1],"ht":[1,1]},"goals1":[{"name":"Mahmoud Saber","minute":"5"}],"goals2":[{"name":"Ramin Rezaeian","minute":"14"}],"group":"Group G","ground":"Seattle"},{"round":"Matchday 16","date":"2026-06-26","time":"20:00 UTC-7","team1":"New Zealand","team2":"Belgium","score":{"ft":[1,5],"ht":[0,1]},"goals1":[{"name":"Elijah Just","minute":"84"}],"goals2":[{"name":"Leandro Trossard","minute":"28"},{"name":"Leandro Trossard","minute":"50"},{"name":"Kevin De Bruyne","minute":"66"},{"name":"Romelu Lukaku","minute":"86"},{"name":"Alexis Saelemaekers","minute":"90+4"}],"group":"Group G","ground":"Vancouver"},{"round":"Matchday 5","date":"2026-06-15","time":"12:00 UTC-4","team1":"Spain","team2":"Cape Verde","score":{"ft":[0,0],"ht":[0,0]},"group":"Group H","ground":"Atlanta"},{"round":"Matchday 5","date":"2026-06-15","time":"18:00 UTC-4","team1":"Saudi Arabia","team2":"Uruguay","score":{"ft":[1,1],"ht":[1,0]},"goals1":[{"name":"Abdulelah Al-Amri","minute":"41"}],"goals2":[{"name":"Maxi Araújo","minute":"80"}],"group":"Group H","ground":"Miami (Miami Gardens)"},{"round":"Matchday 11","date":"2026-06-21","time":"12:00 UTC-4","team1":"Spain","team2":"Saudi Arabia","score":{"ft":[4,0],"ht":[3,0]},"goals1":[{"name":"Lamine Yamal","minute":"10"},{"name":"Mikel Oyarzabal","minute":"21"},{"name":"Mikel Oyarzabal","minute":"24"},{"name":"Hassan Al-Tambakti","minute":"49","owngoal":true}],"goals2":[],"group":"Group H","ground":"Atlanta"},{"round":"Matchday 11","date":"2026-06-21","time":"18:00 UTC-4","team1":"Uruguay","team2":"Cape Verde","score":{"ft":[2,2],"ht":[2,1]},"goals1":[{"name":"Maxi Araújo","minute":"44"},{"name":"Agustín Cano","minute":"45+6"}],"goals2":[{"name":"Kevin Pina","minute":"21"},{"name":"Hélio Varela","minute":"61"}],"group":"Group H","ground":"Miami (Miami Gardens)"},{"round":"Matchday 16","date":"2026-06-26","time":"19:00 UTC-5","team1":"Cape Verde","team2":"Saudi Arabia","score":{"ft":[0,0],"ht":[0,0]},"group":"Group H","ground":"Houston"},{"round":"Matchday 16","date":"2026-06-26","time":"18:00 UTC-6","team1":"Uruguay","team2":"Spain","score":{"ft":[0,1],"ht":[0,1]},"goals1":[],"goals2":[{"name":"Álex Baena","minute":"42"}],"group":"Group H","ground":"Guadalajara (Zapopan)"},{"round":"Matchday 6","date":"2026-06-16","time":"15:00 UTC-4","team1":"France","team2":"Senegal","score":{"ft":[3,1],"ht":[0,0]},"goals1":[{"name":"Kylian Mbappé","minute":"66"},{"name":"Kylian Mbappé","minute":"90+6"},{"name":"Bradley Barcola","minute":"82"}],"goals2":[{"name":"Ibrahim Mbaye","minute":"90+5"}],"group":"Group I","ground":"New York/New Jersey (East Rutherford)"},{"round":"Matchday 6","date":"2026-06-16","time":"18:00 UTC-4","team1":"Iraq","team2":"Norway","score":{"ft":[1,4],"ht":[1,2]},"goals1":[{"name":"Aymen Hussein","minute":"39"}],"goals2":[{"name":"Erling Haaland","minute":"29"},{"name":"Erling Haaland","minute":"43"},{"name":"Leo Østigard","minute":"76"},{"name":"Aymen Hussein","minute":"90+6","owngoal":true}],"group":"Group I","ground":"Boston (Foxborough)"},{"round":"Matchday 12","date":"2026-06-22","time":"17:00 UTC-4","team1":"France","team2":"Iraq","score":{"ft":[3,0],"ht":[1,0]},"goals1":[{"name":"Kylian Mbappé","minute":"14"},{"name":"Kylian Mbappé","minute":"54"},{"name":"Ousmane Dembélé","minute":"66"}],"goals2":[],"group":"Group I","ground":"Philadelphia"},{"round":"Matchday 12","date":"2026-06-22","time":"20:00 UTC-4","team1":"Norway","team2":"Senegal","score":{"ft":[3,2],"ht":[1,0]},"goals1":[{"name":"Marcus Holmgren Pedersen","minute":"43"},{"name":"Erling Haaland","minute":"48"},{"name":"Erling Haaland","minute":"58"}],"goals2":[{"name":"Ismaïla Sarr","minute":"53"},{"name":"Ismaïla Sarr","minute":"90+3"}],"group":"Group I","ground":"New York/New Jersey (East Rutherford)"},{"round":"Matchday 16","date":"2026-06-26","time":"15:00 UTC-4","team1":"Norway","team2":"France","score":{"ft":[1,4],"ht":[1,3]},"goals1":[{"name":"Thelo Aasgaard","minute":"21"}],"goals2":[{"name":"Ousmane Dembélé","minute":"7"},{"name":"Ousmane Dembélé","minute":"20"},{"name":"Ousmane Dembélé","minute":"32"},{"name":"Désiré Doué","minute":"90+4"}],"group":"Group I","ground":"Boston (Foxborough)"},{"round":"Matchday 16","date":"2026-06-26","time":"15:00 UTC-4","team1":"Senegal","team2":"Iraq","score":{"ft":[5,0],"ht":[1,0]},"goals1":[{"name":"Habib Diarra","minute":"4"},{"name":"Ismaïla Sarr","minute":"56"},{"name":"Pape Gueye","minute":"59"},{"name":"Pape Gueye","minute":"71"},{"name":"Iliman Ndiaye","minute":"82"}],"goals2":[],"group":"Group I","ground":"Toronto"},{"round":"Matchday 6","date":"2026-06-16","time":"20:00 UTC-5","team1":"Argentina","team2":"Algeria","score":{"ft":[3,0],"ht":[1,0]},"goals1":[{"name":"Lionel Messi","minute":"17"},{"name":"Lionel Messi","minute":"60"},{"name":"Lionel Messi","minute":"76"}],"goals2":[],"group":"Group J","ground":"Kansas City"},{"round":"Matchday 6","date":"2026-06-16","time":"21:00 UTC-7","team1":"Austria","team2":"Jordan","score":{"ft":[3,1],"ht":[1,0]},"goals1":[{"name":"Romano Schmid","minute":"21"},{"name":"Yazan Al-Arab","minute":"76","owngoal":true},{"name":"Marko Arnautovic","minute":"90+12","penalty":true}],"goals2":[{"name":"Ali Olwan","minute":"50"}],"group":"Group J","ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Matchday 12","date":"2026-06-22","time":"12:00 UTC-5","team1":"Argentina","team2":"Austria","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Lionel Messi","minute":"38"},{"name":"Lionel Messi","minute":"90+5"}],"goals2":[],"group":"Group J","ground":"Dallas (Arlington)"},{"round":"Matchday 12","date":"2026-06-22","time":"20:00 UTC-7","team1":"Jordan","team2":"Algeria","score":{"ft":[1,2],"ht":[1,0]},"goals1":[{"name":"Nizar Al-Rashdan","minute":"36"}],"goals2":[{"name":"Nadhir Benbouali","minute":"69"},{"name":"Amine Gouiri","minute":"82"}],"group":"Group J","ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Matchday 17","date":"2026-06-27","time":"21:00 UTC-5","team1":"Algeria","team2":"Austria","score":{"ft":[3,3],"ht":[1,1]},"goals1":[{"name":"Rafik Belghali","minute":"45"},{"name":"Riyad Mahrez","minute":"60"},{"name":"Riyad Mahrez","minute":"90+3"}],"goals2":[{"name":"Marko Arnautovic","minute":"28"},{"name":"Marcel Sabitzer","minute":"55"},{"name":"Sasa Kalajdzic","minute":"90+6"}],"group":"Group J","ground":"Kansas City"},{"round":"Matchday 17","date":"2026-06-27","time":"21:00 UTC-5","team1":"Jordan","team2":"Argentina","score":{"ft":[1,3],"ht":[0,2]},"goals1":[{"name":"Mousa Al-Tamari","minute":"55"}],"goals2":[{"name":"Giovani Lo Celso","minute":"19"},{"name":"Lautaro Martínez","minute":"31","penalty":true},{"name":"Lionel Messi","minute":"80"}],"group":"Group J","ground":"Dallas (Arlington)"},{"round":"Matchday 7","date":"2026-06-17","time":"12:00 UTC-5","team1":"Portugal","team2":"DR Congo","score":{"ft":[1,1],"ht":[1,1]},"goals1":[{"name":"João Neves","minute":"6"}],"goals2":[{"name":"Yoane Wissa","minute":"45+5"}],"group":"Group K","ground":"Houston"},{"round":"Matchday 7","date":"2026-06-17","time":"20:00 UTC-6","team1":"Uzbekistan","team2":"Colombia","score":{"ft":[1,3],"ht":[0,1]},"goals1":[{"name":"Abbosbek Fayzullaev","minute":"60"}],"goals2":[{"name":"Daniel Muñoz","minute":"40"},{"name":"Luis Díaz","minute":"65"},{"name":"Jáminton Campaz","minute":"90+9"}],"group":"Group K","ground":"Mexico City"},{"round":"Matchday 13","date":"2026-06-23","time":"12:00 UTC-5","team1":"Portugal","team2":"Uzbekistan","score":{"ft":[5,0],"ht":[3,0]},"goals1":[{"name":"Cristiano Ronaldo","minute":"6"},{"name":"Cristiano Ronaldo","minute":"39"},{"name":"Nuno Mendes","minute":"17"},{"name":"Abduvohid Nematov","minute":"60","owngoal":true},{"name":"Rafael Leão","minute":"87"}],"goals2":[],"group":"Group K","ground":"Houston"},{"round":"Matchday 13","date":"2026-06-23","time":"20:00 UTC-6","team1":"Colombia","team2":"DR Congo","score":{"ft":[1,0],"ht":[0,0]},"goals1":[{"name":"Daniel Muñoz","minute":"76"}],"goals2":[],"group":"Group K","ground":"Guadalajara (Zapopan)"},{"round":"Matchday 17","date":"2026-06-27","time":"19:30 UTC-4","team1":"Colombia","team2":"Portugal","score":{"ft":[0,0],"ht":[0,0]},"group":"Group K","ground":"Miami (Miami Gardens)"},{"round":"Matchday 17","date":"2026-06-27","time":"19:30 UTC-4","team1":"DR Congo","team2":"Uzbekistan","score":{"ft":[3,1],"ht":[0,1]},"goals1":[{"name":"Yoane Wissa","minute":"68","penalty":true},{"name":"Fiston Mayele","minute":"78"},{"name":"Yoane Wissa","minute":"90+1"}],"goals2":[{"name":"Eldor Shomurodov","minute":"10"}],"group":"Group K","ground":"Atlanta"},{"round":"Matchday 7","date":"2026-06-17","time":"15:00 UTC-5","team1":"England","team2":"Croatia","score":{"ft":[4,2],"ht":[2,2]},"goals1":[{"name":"Harry Kane","minute":"12","penalty":true},{"name":"Harry Kane","minute":"42"},{"name":"Jude Bellingham","minute":"47"},{"name":"Marcus Rashford","minute":"85"}],"goals2":[{"name":"Martin Baturina","minute":"36"},{"name":"Petar Musa","minute":"45+5"}],"group":"Group L","ground":"Dallas (Arlington)"},{"round":"Matchday 7","date":"2026-06-17","time":"19:00 UTC-4","team1":"Ghana","team2":"Panama","score":{"ft":[1,0],"ht":[0,0]},"goals1":[{"name":"Caleb Yirenkyi","minute":"90+5"}],"goals2":[],"group":"Group L","ground":"Toronto"},{"round":"Matchday 13","date":"2026-06-23","time":"16:00 UTC-4","team1":"England","team2":"Ghana","score":{"ft":[0,0],"ht":[0,0]},"group":"Group L","ground":"Boston (Foxborough)"},{"round":"Matchday 13","date":"2026-06-23","time":"19:00 UTC-4","team1":"Panama","team2":"Croatia","score":{"ft":[0,1],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Ante Budimir","minute":"54"}],"group":"Group L","ground":"Toronto"},{"round":"Matchday 17","date":"2026-06-27","time":"17:00 UTC-4","team1":"Panama","team2":"England","score":{"ft":[0,2],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Jude Bellingham","minute":"62"},{"name":"Harry Kane","minute":"67"}],"group":"Group L","ground":"New York/New Jersey (East Rutherford)"},{"round":"Matchday 17","date":"2026-06-27","time":"17:00 UTC-4","team1":"Croatia","team2":"Ghana","score":{"ft":[2,1],"ht":[1,0]},"goals1":[{"name":"Petar Sucic","minute":"31"},{"name":"Nikola Vlasic","minute":"83"}],"goals2":[{"name":"Derrick Luckassen","minute":"73"}],"group":"Group L","ground":"Philadelphia"},{"round":"Round of 32","num":73,"date":"2026-06-28","time":"12:00 UTC-7","team1":"South Africa","team2":"Canada","score":{"ft":[0,1],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Stephan Eustáquio","minute":"90+2"}],"ground":"Los Angeles (Inglewood)"},{"round":"Round of 32","num":74,"date":"2026-06-29","time":"16:30 UTC-4","team1":"Germany","team2":"Paraguay","score":{"p":[3,4],"et":[1,1],"ft":[1,1],"ht":[0,1]},"goals1":[{"name":"Kai Havertz","minute":"54"}],"goals2":[{"name":"Julio Enciso","minute":"42"}],"ground":"Boston (Foxborough)"},{"round":"Round of 32","num":75,"date":"2026-06-29","time":"19:00 UTC-6","team1":"Netherlands","team2":"Morocco","score":{"p":[2,3],"et":[1,1],"ft":[1,1],"ht":[0,0]},"goals1":[{"name":"Cody Gakpo","minute":"72"}],"goals2":[{"name":"Issa Diop","minute":"90+1"}],"ground":"Monterrey (Guadalupe)"},{"round":"Round of 32","num":76,"date":"2026-06-29","time":"12:00 UTC-5","team1":"Brazil","team2":"Japan","score":{"ft":[2,1],"ht":[0,1]},"goals1":[{"name":"Casemiro","minute":"56"},{"name":"Gabriel Martinelli","minute":"90+5"}],"goals2":[{"name":"Kaishu Sano","minute":"29"}],"ground":"Houston"},{"round":"Round of 32","num":77,"date":"2026-06-30","time":"17:00 UTC-4","team1":"France","team2":"Sweden","score":{"ft":[3,0],"ht":[1,0]},"goals1":[{"name":"Kylian Mbappé","minute":"45"},{"name":"Kylian Mbappé","minute":"74"},{"name":"Bradley Barcola","minute":"53"}],"goals2":[],"ground":"New York/New Jersey (East Rutherford)"},{"round":"Round of 32","num":78,"date":"2026-06-30","time":"12:00 UTC-5","team1":"Ivory Coast","team2":"Norway","score":{"ft":[1,2],"ht":[0,1]},"goals1":[{"name":"Amad Diallo","minute":"74"}],"goals2":[{"name":"Antonio Nusa","minute":"39"},{"name":"Erling Haaland","minute":"86"}],"ground":"Dallas (Arlington)"},{"round":"Round of 32","num":79,"date":"2026-06-30","time":"19:00 UTC-6","team1":"Mexico","team2":"Ecuador","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Julián Quiñones","minute":"31"},{"name":"Raúl Jiménez","minute":"45+1"}],"goals2":[],"ground":"Mexico City"},{"round":"Round of 32","num":80,"date":"2026-07-01","time":"12:00 UTC-4","team1":"England","team2":"DR Congo","score":{"ft":[2,1],"ht":[0,1]},"goals1":[{"name":"Harry Kane","minute":"75"},{"name":"Harry Kane","minute":"86"}],"goals2":[{"name":"Brian Cipenga","minute":"7"}],"ground":"Atlanta"},{"round":"Round of 32","num":81,"date":"2026-07-01","time":"17:00 UTC-7","team1":"USA","team2":"Bosnia & Herzegovina","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Folarin Balogun","minute":"45"},{"name":"Malik Tillman","minute":"82"}],"goals2":[],"ground":"San Francisco Bay Area (Santa Clara)"},{"round":"Round of 32","num":82,"date":"2026-07-01","time":"13:00 UTC-7","team1":"Belgium","team2":"Senegal","score":{"et":[3,2],"ft":[2,2],"ht":[0,1]},"goals1":[{"name":"Romelu Lukaku","minute":"86"},{"name":"Youri Tielemans","minute":"89"},{"name":"Youri Tielemans","minute":"120+5","penalty":true}],"goals2":[{"name":"Habib Diarra","minute":"25"},{"name":"Ismaïla Sarr","minute":"51"}],"ground":"Seattle"},{"round":"Round of 32","num":83,"date":"2026-07-02","time":"19:00 UTC-4","team1":"Portugal","team2":"Croatia","score":{"ft":[2,1],"ht":[0,0]},"goals1":[{"name":"Cristiano Ronaldo","minute":"68","penalty":true},{"name":"Gonçalo Ramos","minute":"90+4"}],"goals2":[{"name":"Ivan Perisic","minute":"53"}],"ground":"Toronto"},{"round":"Round of 32","num":84,"date":"2026-07-02","time":"12:00 UTC-7","team1":"Spain","team2":"Austria","score":{"ft":[3,0],"ht":[1,0]},"goals1":[{"name":"Mikel Oyarzabal","minute":"36"},{"name":"Mikel Oyarzabal","minute":"89"},{"name":"Pedro Porro","minute":"66"}],"goals2":[],"ground":"Los Angeles (Inglewood)"},{"round":"Round of 32","num":85,"date":"2026-07-02","time":"20:00 UTC-7","team1":"Switzerland","team2":"Algeria","score":{"ft":[2,0],"ht":[1,0]},"goals1":[{"name":"Breel Embolo","minute":"10"},{"name":"Dan Ndoye","minute":"46"}],"goals2":[],"ground":"Vancouver"},{"round":"Round of 32","num":86,"date":"2026-07-03","time":"18:00 UTC-4","team1":"Argentina","team2":"Cape Verde","score":{"et":[3,2],"ft":[1,1],"ht":[1,0]},"goals1":[{"name":"Lionel Messi","minute":"29"},{"name":"Lisandro Martínez","minute":"92"},{"name":"Diney Borges","minute":"111","owngoal":true}],"goals2":[{"name":"Deroy Duarte","minute":"59"},{"name":"Sidny Lopes Cabral","minute":"103"}],"ground":"Miami (Miami Gardens)"},{"round":"Round of 32","num":87,"date":"2026-07-03","time":"20:30 UTC-5","team1":"Colombia","team2":"Ghana","score":{"ft":[1,0],"ht":[1,0]},"goals1":[{"name":"Jhon Arias","minute":"14"}],"goals2":[],"ground":"Kansas City"},{"round":"Round of 32","num":88,"date":"2026-07-03","time":"13:00 UTC-5","team1":"Australia","team2":"Egypt","score":{"p":[2,4],"et":[1,1],"ft":[1,1],"ht":[0,1]},"goals1":[{"name":"Mohamed Hany","minute":"55","owngoal":true}],"goals2":[{"name":"Emam Ashour","minute":"13"}],"ground":"Dallas (Arlington)"},{"round":"Round of 16","num":89,"date":"2026-07-04","time":"17:00 UTC-4","team1":"Paraguay","team2":"France","score":{"ft":[0,1],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Kylian Mbappé","minute":"70","penalty":true}],"ground":"Philadelphia"},{"round":"Round of 16","num":90,"date":"2026-07-04","time":"12:00 UTC-5","team1":"Canada","team2":"Morocco","score":{"ft":[0,3],"ht":[0,0]},"goals1":[],"goals2":[{"name":"Azzedine Ounahi","minute":"50"},{"name":"Azzedine Ounahi","minute":"82"},{"name":"Soufiane Rahimi","minute":"90+8"}],"ground":"Houston"},{"round":"Round of 16","num":91,"date":"2026-07-05","time":"16:00 UTC-4","team1":"Brazil","team2":"Norway","ground":"New York/New Jersey (East Rutherford)"},{"round":"Round of 16","num":92,"date":"2026-07-05","time":"18:00 UTC-6","team1":"Mexico","team2":"England","ground":"Mexico City"},{"round":"Round of 16","num":93,"date":"2026-07-06","time":"14:00 UTC-5","team1":"Portugal","team2":"Spain","ground":"Dallas (Arlington)"},{"round":"Round of 16","num":94,"date":"2026-07-06","time":"17:00 UTC-7","team1":"USA","team2":"Belgium","ground":"Seattle"},{"round":"Round of 16","num":95,"date":"2026-07-07","time":"12:00 UTC-4","team1":"Argentina","team2":"Egypt","ground":"Atlanta"},{"round":"Round of 16","num":96,"date":"2026-07-07","time":"13:00 UTC-7","team1":"Switzerland","team2":"Colombia","ground":"Vancouver"},{"round":"Quarter-final","num":97,"date":"2026-07-09","time":"16:00 UTC-4","team1":"France","team2":"Morocco","ground":"Boston (Foxborough)"},{"round":"Quarter-final","num":98,"date":"2026-07-10","time":"12:00 UTC-7","team1":"W93","team2":"W94","ground":"Los Angeles (Inglewood)"},{"round":"Quarter-final","num":99,"date":"2026-07-11","time":"17:00 UTC-4","team1":"W91","team2":"W92","ground":"Miami (Miami Gardens)"},{"round":"Quarter-final","num":100,"date":"2026-07-11","time":"20:00 UTC-5","team1":"W95","team2":"W96","ground":"Kansas City"},{"round":"Semi-final","num":101,"date":"2026-07-14","time":"14:00 UTC-5","team1":"W97","team2":"W98","ground":"Dallas (Arlington)"},{"round":"Semi-final","num":102,"date":"2026-07-15","time":"15:00 UTC-4","team1":"W99","team2":"W100","ground":"Atlanta"},{"round":"Match for third place","num":103,"date":"2026-07-18","time":"17:00 UTC-4","team1":"L101","team2":"L102","ground":"Miami (Miami Gardens)"},{"round":"Final","num":104,"date":"2026-07-19","time":"15:00 UTC-4","team1":"W101","team2":"W102","ground":"New York/New Jersey (East Rutherford)"}]};
+const FALLBACK_DATE = "4 jul 2026";
+
+/* ==== Utilidades UI ==== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function luminance(hex){
+  const n=parseInt(hex.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  return (0.2126*r+0.7152*g+0.0722*b)/255;
+}
+function polar(cx,cy,r,deg){ const a=deg*Math.PI/180; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; }
+function sectorPath(cx,cy,r0,r1,a0,a1){
+  const large=(a1-a0)>180?1:0;
+  const [x1,y1]=polar(cx,cy,r1,a0), [x2,y2]=polar(cx,cy,r1,a1);
+  if(r0<=0.01){
+    return `M ${cx} ${cy} L ${x1} ${y1} A ${r1} ${r1} 0 ${large} 1 ${x2} ${y2} Z`;
+  }
+  const [x3,y3]=polar(cx,cy,r0,a1), [x4,y4]=polar(cx,cy,r0,a0);
+  return `M ${x1} ${y1} A ${r1} ${r1} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${r0} ${r0} 0 ${large} 0 ${x4} ${y4} Z`;
+}
+
+/* ==== Bracket concéntrico ==== */
+const RINGS = [[0,96],[104,166],[172,234],[240,302],[308,368],[374,434]];
+const RING_NAMES = ["FINAL","SEMIFINALES","CUARTOS","OCTAVOS","DIECISEISAVOS","FASE DE GRUPOS"];
+const FONTS = [30,24,21,17,14.5,13];
+
+function renderBracket(M){
+  const C=450, VB=900;
+  let out = `<svg viewBox="0 0 ${VB} ${VB}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cuadro del torneo en anillos concéntricos">`;
+  out += `<circle cx="${C}" cy="${C}" r="440" fill="#0d1424" stroke="#22304c"/>`;
+
+  M.slots.sort((a,b)=>a.depth-b.depth || a.a0-b.a0);
+  for(const s of M.slots){
+    const [r0,r1] = RINGS[s.depth];
+    const eps = s.depth===0 ? 0 : 0.35;         // separación visual entre gajos
+    const path = sectorPath(C,C,r0,r1,s.a0+eps,s.a1-eps);
+    let fill, stroke="#0a0e17", txtColor=null, label=null, title;
+    if(s.name){
+      const [code,es,flag,color] = tmeta(s.name);
+      const alive = !M.eliminated.has(s.name);
+      const isChampion = M.champion===s.name;
+      fill = alive ? color : "var(--gray-elim)";
+      txtColor = luminance(alive?color:"#a7adb4") > 0.52 ? "#141b2b" : "#f5f7fa";
+      label = code;
+      title = `${flag} ${es} · ${M.groupOf[s.name]||""} — ${isChampion?"🏆 CAMPEÓN":(alive?"En competición":"Eliminado")}`;
+      out += `<path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="1.4"${alive?'':' opacity="0.55"'}><title>${esc(title)}</title></path>`;
+      // etiqueta
+      const mid=(s.a0+s.a1)/2, rm=(r0+r1)/2;
+      const [tx,ty]=polar(C,C,s.depth===0? r1*0.52 : rm, mid);
+      let rot = s.depth<=1 ? 0 : (mid>90&&mid<270 ? mid+180 : mid);
+      const fs = FONTS[s.depth];
+      const flagPart = s.depth<=2 ? flag+" " : "";
+      out += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="${txtColor}" style="pointer-events:none" font-family="system-ui,sans-serif">${flagPart}${label}</text>`;
+    } else {
+      fill="rgba(255,255,255,0.025)";
+      title = "Por decidir";
+      out += `<path d="${path}" fill="${fill}" stroke="#3a4661" stroke-width="1" stroke-dasharray="4 4"><title>${title}</title></path>`;
+    }
+  }
+  // separadores de anillos
+  for(const [r0,r1] of RINGS.slice(1)) out += `<circle cx="${C}" cy="${C}" r="${r0-4}" fill="none" stroke="#0a0e17" stroke-width="4"/>`;
+  // nombres de anillo sobre el eje superior
+  RING_NAMES.forEach((nm,i)=>{
+    const [r0,r1]=RINGS[i];
+    const y = C-(i===0? r1+ -r1+58 : (r0+r1)/2);
+    if(i===0) return;
+    out += `<text x="${C}" y="${(C-r1+13).toFixed(1)}" text-anchor="middle" font-size="11.5" letter-spacing="2" font-weight="700" fill="#8b95a7" style="paint-order:stroke" stroke="#0a0e17" stroke-width="4" font-family="system-ui,sans-serif">${nm}</text>`;
+  });
+  // centro: trofeo / campeón
+  const champ = M.champion;
+  out += `<circle cx="${C}" cy="${C}" r="36" fill="#0a0e17" stroke="#ffc933" stroke-width="2"/>`;
+  if(champ){
+    const [code,,flag]=tmeta(champ);
+    out += `<text x="${C}" y="${C-8}" text-anchor="middle" font-size="26">🏆</text>`;
+    out += `<text x="${C}" y="${C+18}" text-anchor="middle" font-size="15" font-weight="800" fill="#ffc933">${flag} ${code}</text>`;
+  } else {
+    out += `<text x="${C}" y="${C+1}" text-anchor="middle" dominant-baseline="central" font-size="30">🏆</text>`;
+  }
+  out += `</svg>`;
+  $("bracket").innerHTML = out;
+}
+
+/* ==== Gráficos de barras ==== */
+function teamLabel(name, M){
+  const [code,es,flag]=tmeta(name);
+  const elim = M.eliminated.has(name);
+  return `<span class="tm${elim?' elim':''}" title="${esc(es)}">${flag} ${esc(es)}</span>`;
+}
+function renderGoals(M){
+  const arr = Object.entries(M.stats).filter(([,s])=>s.pj>0)
+    .sort((a,b)=> b[1].gf-a[1].gf || a[1].ga-b[1].ga).slice(0,14);
+  const max = arr[0][1].gf || 1;
+  $("chartGoals").innerHTML = arr.map(([t,s])=>{
+    const [, , , color]=tmeta(t);
+    const alive=!M.eliminated.has(t);
+    return `<div class="brow">${teamLabel(t,M)}
+      <div class="track"><div class="fill" style="width:${(100*s.gf/max).toFixed(1)}%;background:${alive?color:'var(--gray-elim)'}"></div></div>
+      <div class="val">${s.gf}</div></div>`;
+  }).join("");
+}
+function renderConceded(M){
+  const arr = Object.entries(M.stats).filter(([,s])=>s.pj>0)
+    .sort((a,b)=> a[1].ga-b[1].ga || b[1].pj-a[1].pj || b[1].gf-a[1].gf).slice(0,12);
+  const max = Math.max(...arr.map(([,s])=>s.ga), 3);
+  $("chartConceded").innerHTML = arr.map(([t,s])=>{
+    const alive=!M.eliminated.has(t);
+    return `<div class="brow">${teamLabel(t,M)}
+      <div class="track"><div class="fill" style="width:${(100*Math.max(s.ga,0.25)/max).toFixed(1)}%;background:${alive?'var(--teal)':'var(--gray-elim)'}"></div></div>
+      <div class="val">${s.ga} <small>(${s.pj})</small></div></div>`;
+  }).join("");
+}
+function renderScorers(M){
+  const arr = Object.entries(M.scorers).sort((a,b)=> b[1].goals-a[1].goals || a[0].localeCompare(b[0])).slice(0,10);
+  $("chartScorers").innerHTML = arr.map(([n,v],i)=>{
+    const [code,,flag]=tmeta(v.team);
+    return `<div class="srow"><span class="n">${i+1}</span>
+      <span class="nm">${esc(n)} <small>${flag} ${code}</small></span>
+      <span class="balls">${"⚽".repeat(Math.min(v.goals,9))}</span>
+      <span class="g">${v.goals}</span></div>`;
+  }).join("");
+}
+function scoreText(m){
+  const s=m.score;
+  const g = s.et || s.ft;
+  let note="";
+  if(s.p) note=`pen. ${s.p[0]}–${s.p[1]}`;
+  else if(s.et) note="prórroga";
+  return {main:`${g[0]}–${g[1]}`, note};
+}
+function renderRecent(M){
+  const arr = M.played.slice(0,10);
+  $("chartRecent").innerHTML = arr.map(m=>{
+    const [c1,e1,f1]=tmeta(m.team1), [c2,e2,f2]=tmeta(m.team2);
+    const st=scoreText(m);
+    const w=winnerName(m);
+    const d = new Date(m.date+"T12:00:00");
+    const df = d.toLocaleDateString("es-ES",{day:"numeric",month:"short"});
+    return `<div class="mrow">
+      <span class="rd">${esc(roundEs(m.round))}<br>${df}</span>
+      <span class="t ${""}"><span class="${w===m.team1?'win':''}">${esc(e1)}</span> ${f1}</span>
+      <span class="sc">${st.main}${st.note?`<small>${st.note}</small>`:""}</span>
+      <span class="t r">${f2} <span class="${w===m.team2?'win':''}">${esc(e2)}</span></span>
+    </div>`;
+  }).join("");
+}
+function renderKpis(M){
+  const alive = M.participants.filter(t=>!M.eliminated.has(t)).length;
+  const avg = M.totalPlayed? (M.totalGoals/M.totalPlayed).toFixed(2) : "–";
+  const items = [
+    [M.totalPlayed+"/104","Partidos jugados"],
+    [M.totalGoals,"Goles"],
+    [avg,"Goles / partido"],
+    [alive,"Selecciones vivas"]
+  ];
+  $("kpis").innerHTML = items.map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+}
+
+function renderAll(data){
+  const M = computeModel(data);
+  renderKpis(M); renderBracket(M); renderGoals(M); renderConceded(M); renderScorers(M); renderRecent(M);
+}
+
+/* ==== Carga de datos ==== */
+/* Varias fuentes equivalentes: si el navegador o la red bloquea una, se prueba la siguiente. */
+const SOURCES = [
+  "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json",
+  "https://cdn.jsdelivr.net/gh/openfootball/worldcup.json@master/2026/worldcup.json",
+  "https://rawcdn.githack.com/openfootball/worldcup.json/master/2026/worldcup.json"
+];
+async function fetchAny(){
+  let lastErr = null;
+  for(const base of SOURCES){
+    try{
+      const url = base.includes("jsdelivr") ? base : base+"?_="+Date.now();
+      const r = await fetch(url, {cache:"no-store", mode:"cors"});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const data = await r.json();
+      if(!data || !Array.isArray(data.matches)) throw new Error("formato inesperado");
+      return data;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("sin fuentes");
+}
+async function refresh(){
+  const btn=$("btnRefresh"), st=$("status");
+  btn.classList.add("loading"); btn.disabled=true;
+  st.innerHTML="Descargando datos…";
+  try{
+    const data = await fetchAny();
+    renderAll(data);
+    const now = new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+    st.innerHTML = `<span class="ok">●</span> Actualizado a las ${now} · fuente en línea`;
+  }catch(e){
+    renderAll(FALLBACK);
+    const isFile = location.protocol === "file:";
+    st.innerHTML = `<span class="warn">●</span> No se pudo conectar (${esc(e.message||e)}) — mostrando datos guardados (${FALLBACK_DATE})`
+      + (isFile ? `<br>Abierta como archivo local: algunos navegadores (Safari, visores de móvil) bloquean la descarga. Prueba con Chrome/Firefox o publícala en una web.` : "");
+  }
+  btn.classList.remove("loading"); btn.disabled=false;
+}
+$("btnRefresh").addEventListener("click", refresh);
+renderAll(FALLBACK);   // pintado inmediato
+refresh();             // y actualización en línea
+</script>
+</body>
+</html>
